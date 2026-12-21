@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>0X Admin — Transfer Panel</title>
+  <meta name="description" content="0X Admin Panel for authorized BEP20 token operations on BSC.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+  <style>
+/* ============================================================
+   0X Admin - Liquid Glassmorphism (dark / iOS-visionOS style)
+   ============================================================ */
+
+:root {
+  --bg: #05060c;
+  --glass: rgba(255, 255, 255, 0.05);
+  --glass-strong: rgba(255, 255, 255, 0.09);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --accent-1: #a78bfa;
+  --accent-2: #06b6d4;
+  --accent-3: #8b5cf6;
+  --accent-grad: linear-gradient(135deg, #a78bfa 0%, #8b5cf6 50%, #06b6d4 100%);
+  --green: #34d399;
+  --amber: #fbbf24;
+  --red: #f87171;
+  --blue: #60a5fa;
+  --text: #f2f4f9;
+  --text-2: rgba(255, 255, 255, 0.65);
+  --text-3: rgba(255, 255, 255, 0.35);
+  --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', Consolas, monospace;
+  --shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  --inner-hl: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: rgba(167, 139, 250, 0.4);
+  color: #fff;
+}
+
+/* ---------- Ambient orbs ---------- */
+
+.orb {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(90px);
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform, opacity;
+}
+
+.orb-1 {
+  width: 460px;
+  height: 460px;
+  top: -140px;
+  left: -120px;
+  background: radial-gradient(circle at 35% 35%, rgba(167, 139, 250, 0.40), rgba(167, 139, 250, 0.10) 55%, transparent 72%);
+  animation: float 26s ease-in-out infinite;
+}
+
+.orb-2 {
+  width: 380px;
+  height: 380px;
+  top: 20%;
+  right: -150px;
+  background: radial-gradient(circle at 60% 40%, rgba(6, 182, 212, 0.32), rgba(6, 182, 212, 0.08) 55%, transparent 72%);
+  animation: float 30s ease-in-out -8s infinite;
+}
+
+.orb-3 {
+  width: 500px;
+  height: 500px;
+  bottom: -190px;
+  left: 16%;
+  background: radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.30), rgba(139, 92, 246, 0.08) 55%, transparent 72%);
+  animation: float 24s ease-in-out -14s infinite;
+}
+
+.orb-4 {
+  width: 300px;
+  height: 300px;
+  bottom: 10%;
+  right: 6%;
+  background: radial-gradient(circle at 50% 50%, rgba(96, 165, 250, 0.26), rgba(96, 165, 250, 0.07) 55%, transparent 72%);
+  animation: float 28s ease-in-out -4s infinite reverse;
+}
+
+.bg-noise {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+}
+
+.app {
+  position: relative;
+  z-index: 1;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+}
+/* ---------- Glass header ---------- */
+
+.glass-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 18px;
+  background: rgba(14, 16, 28, 0.60);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  box-shadow: var(--shadow), var(--inner-hl);
+  margin-bottom: 6px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.logo-hex {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: var(--accent-grad);
+  clip-path: polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+  color: #fff;
+  font-size: 20px;
+  line-height: 1;
+  animation: logoGlow 3.2s ease-in-out infinite;
+}
+
+.logo-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  min-width: 0;
+}
+
+.logo-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 0.5px;
+}
+
+.logo-sub {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-2);
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.wallet-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-2);
+  white-space: nowrap;
+  transition: border-color 0.25s ease, color 0.25s ease;
+}
+
+.wallet-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--text-3);
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.wallet-chip.connected {
+  border-color: rgba(52, 211, 153, 0.45);
+  color: var(--green);
+}
+
+.wallet-chip.connected .wallet-dot {
+  background: var(--green);
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.9);
+}
+
+.btn-connect {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--accent-grad);
+  color: #fff;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 18px rgba(167, 139, 250, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.25s ease, filter 0.2s ease;
+}
+
+.btn-connect:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 26px rgba(6, 182, 212, 0.45);
+  filter: brightness(1.08);
+}
+
+.btn-connect:active {
+  transform: translateY(0);
+}
+
+.btn-connect.connected {
+  background: linear-gradient(135deg, rgba(52, 211, 153, 0.22), rgba(52, 211, 153, 0.10));
+  border-color: rgba(52, 211, 153, 0.45);
+  color: var(--green);
+  box-shadow: 0 4px 18px rgba(52, 211, 153, 0.18);
+}
+
+/* ---------- Status chips row ---------- */
+
+.chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 18px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.chip-static {
+  opacity: 0.55;
+}
+
+.net-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--amber);
+  animation: pulseDot 2s ease-in-out infinite;
+}
+
+.rpc-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--text-3);
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.rpc-dot.ok {
+  background: var(--green);
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.9);
+}
+
+.rpc-dot.fallback {
+  background: var(--amber);
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.8);
+}
+
+.rpc-dot.down {
+  background: var(--red);
+  box-shadow: 0 0 8px rgba(248, 113, 113, 0.8);
+}
+
+/* ---------- Main / stats bar ---------- */
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.stats-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 14px 12px;
+  background: rgba(10, 12, 22, 0.72);
+  min-width: 0;
+}
+
+.stat-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stat-value {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.mono {
+  font-family: var(--mono);
+}
+
+.stat-value.mono {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+/* ---------- Cards ---------- */
+
+.card {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  box-shadow: var(--shadow), var(--inner-hl);
+  overflow: hidden;
+  animation: fadeIn 0.4s ease both;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.panel-header > svg {
+  flex-shrink: 0;
+  color: var(--text-2);
+}
+
+.card-icon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: rgba(6, 182, 212, 0.12);
+  border: 1px solid rgba(6, 182, 212, 0.30);
+  color: var(--accent-2);
+}
+
+.panel-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.card-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -0.2px;
+}
+
+.card-title.small {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.card-subtitle {
+  font-size: 12px;
+  color: var(--text-2);
+  margin-top: 2px;
+}
+
+.panel-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--glass-strong);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--text-3);
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.status-dot.idle {
+  background: rgba(255, 255, 255, 0.30);
+}
+
+.status-dot.ready {
+  background: var(--green);
+}
+
+.status-dot.busy {
+  background: var(--amber);
+  animation: pulseDot 1.4s ease-in-out infinite;
+}
+
+.status-dot.error {
+  background: var(--red);
+  box-shadow: 0 0 8px rgba(248, 113, 113, 0.8);
+}
+
+.status-dot.success {
+  background: var(--green);
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.9);
+}
+
+.card-body {
+  padding: 20px 22px 24px;
+}
+
+/* ---------- Fields ---------- */
+
+.field {
+  margin-bottom: 18px;
+}
+
+.field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.field-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
+  color: var(--text-2);
+}
+
+.field-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.field-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--text-2);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+
+.field-action:hover {
+  border-color: rgba(167, 139, 250, 0.6);
+  color: var(--accent-1);
+  background: rgba(167, 139, 250, 0.08);
+}
+
+.max-btn {
+  background: rgba(6, 182, 212, 0.12);
+  border-color: rgba(6, 182, 212, 0.35);
+  color: var(--accent-2);
+  letter-spacing: 1px;
+}
+
+.max-btn:hover {
+  border-color: rgba(6, 182, 212, 0.7);
+  color: var(--accent-2);
+  background: rgba(6, 182, 212, 0.2);
+}
+
+.field-hint {
+  min-height: 14px;
+  margin-top: 7px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.field-hint.error { color: var(--red); }
+.field-hint.success { color: var(--green); }
+.field-hint.warn { color: var(--amber); }
+
+/* ---------- Token chip ---------- */
+
+.token-chip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--glass-strong);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.token-icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(52, 211, 153, 0.25), rgba(6, 182, 212, 0.15));
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  overflow: hidden;
+}
+
+.token-icon img {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+
+.token-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.token-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.token-addr {
+  font-size: 10px;
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.token-symbol {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+/* ---------- Inputs ---------- */
+
+.input {
+  width: 100%;
+  padding: 13px 15px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 12px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.input::placeholder {
+  color: var(--text-3);
+}
+
+.input:focus {
+  border-color: rgba(167, 139, 250, 0.7);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.15);
+}
+
+.input-amount {
+  font-size: 18px;
+  font-weight: 600;
+  padding-right: 64px;
+}
+
+.input-wrapper {
+  position: relative;
+}
+
+.input-suffix {
+  position: absolute;
+  right: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* ---------- Split preview ---------- */
+
+.split-preview {
+  margin: 4px 0 18px;
+  padding: 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.split-title {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--text-3);
+  margin-bottom: 12px;
+}
+
+.split-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+}
+
+.split-label {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.split-value {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.split-value.highlight {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.split-divider {
+  height: 1px;
+  margin: 10px 0;
+  background: rgba(255, 255, 255, 0.10);
+}
+
+/* ---------- Execute button ---------- */
+
+.btn-execute {
+  position: relative;
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #a78bfa 0%, #8b5cf6 45%, #06b6d4 100%);
+  color: #fff;
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow: 0 6px 24px rgba(139, 92, 246, 0.35), var(--inner-hl);
+  transition: transform 0.2s ease, box-shadow 0.25s ease, filter 0.2s ease, opacity 0.2s ease;
+}
+
+.btn-execute:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 32px rgba(6, 182, 212, 0.45), var(--inner-hl);
+  filter: brightness(1.07);
+}
+
+.btn-execute:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn-execute:disabled {
+  opacity: 0.45;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-2);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.btn-execute.loading {
+  color: transparent;
+}
+
+.btn-loader {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.spinner {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #fff;
+  animation: spin 0.8s linear infinite;
+}
+
+/* ---------- Activity log ---------- */
+
+.log-list {
+  max-height: 260px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 6px 20px 10px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
+.log-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.log-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.log-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+}
+
+.log-entry {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.log-entry:last-child {
+  border-bottom: none;
+}
+
+.log-badge {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-2);
+}
+
+.log-badge.sys {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-2);
+}
+
+.log-badge.success {
+  background: rgba(52, 211, 153, 0.14);
+  color: var(--green);
+}
+
+.log-badge.error {
+  background: rgba(248, 113, 113, 0.14);
+  color: var(--red);
+}
+
+.log-badge.warn {
+  background: rgba(251, 191, 36, 0.14);
+  color: var(--amber);
+}
+
+.log-msg {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.log-time {
+  flex-shrink: 0;
+  font-size: 10px;
+  color: var(--text-3);
+}
+
+/* ---------- History ---------- */
+
+.history-list {
+  padding: 4px 20px 8px;
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.history-item:last-child {
+  border-bottom: none;
+}
+
+.history-icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.history-icon.success {
+  background: rgba(52, 211, 153, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: var(--green);
+}
+
+.history-icon.error {
+  background: rgba(248, 113, 113, 0.14);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  color: var(--red);
+}
+
+.history-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.history-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.history-detail {
+  font-size: 11px;
+  font-family: var(--mono);
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 2px;
+}
+
+.history-amount {
+  flex-shrink: 0;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--green);
+  white-space: nowrap;
+}
+
+.history-link {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-2);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.history-link:hover {
+  color: #67e8f9;
+  text-decoration: underline;
+}
+
+/* ---------- Footer ---------- */
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+  padding-bottom: 10px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.footer a {
+  color: var(--text-2);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.footer a:hover {
+  color: var(--accent-2);
+}
+
+.footer-sep {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+
+.footer-meta {
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.footer-text {
+  color: var(--text-3);
+}
+
+/* ---------- Toasts ---------- */
+
+.toast-wrap {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 340px;
+  pointer-events: none;
+}
+
+.toast {
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(16, 18, 30, 0.88);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-left: 3px solid var(--accent-1);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  animation: toastIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  pointer-events: auto;
+}
+
+.toast.success {
+  border-left-color: var(--green);
+}
+
+.toast.error {
+  border-left-color: var(--red);
+}
+
+.toast.info {
+  border-left-color: var(--accent-1);
+}
+
+/* ---------- Success overlay ---------- */
+
+.success-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(5, 6, 12, 0.8);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.success-overlay.show {
+  display: flex;
+  animation: fadeIn 0.3s ease both;
+}
+
+.success-content {
+  width: 100%;
+  max-width: 380px;
+  padding: 32px 28px;
+  text-align: center;
+  border-radius: 24px;
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5), var(--inner-hl);
+  animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.success-content h2 {
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  margin: 18px 0 8px;
+}
+
+.success-content p {
+  font-size: 13px;
+  color: var(--text-2);
+  margin-bottom: 22px;
+  word-break: break-all;
+}
+
+.checkmark {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto;
+  display: block;
+}
+
+.checkmark-circle {
+  stroke: var(--green);
+  stroke-width: 2;
+  stroke-dasharray: 166;
+  stroke-dashoffset: 166;
+  animation: strokeDraw 0.6s cubic-bezier(0.65, 0, 0.45, 1) 0.1s forwards;
+}
+
+.checkmark-check {
+  stroke: var(--green);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: strokeDraw 0.4s cubic-bezier(0.65, 0, 0.45, 1) 0.5s forwards;
+}
+
+.success-link {
+  display: block;
+  width: 100%;
+  padding: 13px 16px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: rgba(6, 182, 212, 0.10);
+  border: 1px solid rgba(6, 182, 212, 0.40);
+  color: var(--accent-2);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.success-link:hover {
+  background: rgba(6, 182, 212, 0.18);
+  border-color: rgba(6, 182, 212, 0.7);
+}
+
+.btn-close-success {
+  display: block;
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--text-2);
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.btn-close-success:hover {
+  border-color: rgba(255, 255, 255, 0.35);
+  color: var(--text);
+}
+
+/* ---------- Keyframes ---------- */
+
+@keyframes float {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(40px, 55px) scale(1.08); }
+  66% { transform: translate(-30px, 25px) scale(0.94); }
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.82); }
+}
+
+@keyframes logoGlow {
+  0%, 100% { filter: drop-shadow(0 0 10px rgba(167, 139, 250, 0.45)); }
+  50% { filter: drop-shadow(0 0 22px rgba(6, 182, 212, 0.65)); }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(24px) scale(0.96); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.86) translateY(12px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes strokeDraw {
+  to { stroke-dashoffset: 0; }
+}
+
+/* ---------- Backdrop-filter fallback ---------- */
+
+@supports not ((backdrop-filter: blur(20px)) or (-webkit-backdrop-filter: blur(20px))) {
+  .glass-header,
+  .wallet-chip,
+  .chip,
+  .card,
+  .panel-status,
+  .token-chip,
+  .split-preview,
+  .toast,
+  .success-content {
+    background: rgba(18, 20, 33, 0.92);
+  }
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 480px) {
+  .app {
+    padding: calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+  }
+
+  .glass-header {
+    padding: 12px 14px;
+    border-radius: 16px;
+  }
+
+  .logo-hex {
+    width: 38px;
+    height: 38px;
+    font-size: 17px;
+  }
+
+  .logo-title {
+    font-size: 16px;
+  }
+
+  .header-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .chips-row {
+    gap: 6px;
+  }
+
+  .chip {
+    min-height: 44px;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .stats-bar {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .card-body {
+    padding: 16px 16px 20px;
+  }
+
+  .panel-header {
+    padding: 14px 16px;
+    gap: 10px;
+  }
+
+  .card-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+  }
+
+  .input {
+    font-size: 16px;
+    padding: 12px 14px;
+  }
+
+  .input-amount {
+    font-size: 17px;
+    padding-right: 60px;
+  }
+
+  .btn-execute {
+    min-height: 48px;
+    font-size: 14px;
+  }
+
+  .btn-connect {
+    min-height: 44px;
+  }
+
+  .field-action {
+    min-height: 44px;
+  }
+
+  .toast-wrap {
+    left: 12px;
+    right: 12px;
+    max-width: none;
+  }
+
+  .orb {
+    filter: blur(60px);
+    opacity: 0.7;
+  }
+
+  .orb-1 { width: 320px; height: 320px; }
+  .orb-3 { width: 340px; height: 340px; }
+}
+
+@media (max-width: 360px) {
+  .stats-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .glass-header {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .logo-hex {
+    width: 34px;
+    height: 34px;
+    font-size: 15px;
+  }
+
+  .logo-title {
+    font-size: 15px;
+  }
+
+  .logo-sub {
+    font-size: 9px;
+    letter-spacing: 1.5px;
+  }
+
+  .wallet-chip {
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+
+  .btn-connect {
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+}
+
+.chip span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+.btn-connect span { overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
+
+.wallet-chip span:last-child { overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+  </style>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⬡</text></svg>">
+</head>
+<body>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="orb orb-4"></div>
+  <div class="bg-noise"></div>
+
+  <div class="app">
+    <header class="glass-header">
+      <div class="logo">
+        <div class="logo-hex">⬡</div>
+        <div class="logo-text">
+          <span class="logo-title">0X</span>
+          <span class="logo-sub">Admin</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="wallet-chip" id="walletChip">
+          <span class="wallet-dot" id="walletDot"></span>
+          <span id="walletStatus">Not connected</span>
+        </div>
+        <button class="btn-connect" id="connectBtn" onclick="handleConnect()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span id="connectText">Connect Wallet</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="chips-row">
+      <div class="chip" id="networkBadge">
+        <span class="net-dot"></span>
+        <span id="networkName">BSC Mainnet</span>
+      </div>
+      <div class="chip" id="rpcChip">
+        <span class="rpc-dot" id="rpcDot"></span>
+        <span id="rpcStatus">RPC: idle</span>
+      </div>
+      <div class="chip chip-static">Chain 56</div>
+    </div>
+
+    <main class="main">
+      <div class="stats-bar" id="statsBar" style="display:none">
+        <div class="stat-item">
+          <span class="stat-label">Wallet</span>
+          <span class="stat-value mono" id="statWallet">—</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">BNB Balance</span>
+          <span class="stat-value" id="statBNB">—</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Contract</span>
+          <span class="stat-value mono" id="statContract">—</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Status</span>
+          <span class="stat-value" id="statAuth">—</span>
+        </div>
+      </div>
+
+      <div class="card transfer-card">
+        <div class="panel-header">
+          <div class="card-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          </div>
+          <div class="panel-heading">
+            <h1 class="card-title">Execute Transfer</h1>
+            <p class="card-subtitle">Authorized token transfer with 35% commission split</p>
+          </div>
+          <div class="panel-status">
+            <span class="status-dot idle" id="panelDot"></span>
+            <span id="panelStatusText">Idle</span>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="field">
+            <div class="field-label-row">
+              <span class="field-label">Token</span>
+              <span class="field-badge">Auto • BEP20</span>
+            </div>
+            <div class="token-chip">
+              <div class="token-icon">
+                <img src="https://assets.coingecko.com/coins/images/325/small/Tether.png" alt="USDT" width="24" height="24" onerror="this.style.display='none'">
+              </div>
+              <div class="token-info">
+                <span class="token-name">Tether USD</span>
+                <span class="token-addr mono">0x55d398326f99059fF775485246999027B3197955</span>
+              </div>
+              <span class="token-symbol">USDT</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-label-row">
+              <label class="field-label" for="senderAddr">Sender Address</label>
+              <button class="field-action" onclick="pasteSender()" title="Paste from clipboard">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+                Paste
+              </button>
+            </div>
+            <input type="text" id="senderAddr" class="input" placeholder="0x... (address that approved USDT)" autocomplete="off" spellcheck="false">
+            <div class="field-hint" id="senderHint"></div>
+          </div>
+
+          <div class="field">
+            <div class="field-label-row">
+              <label class="field-label" for="amount">Amount (USDT)</label>
+              <button class="field-action max-btn" id="maxBtn" onclick="setMaxAmount()" title="Use sender's full USDT balance" style="display:none">MAX</button>
+            </div>
+            <div class="input-wrapper">
+              <input type="text" id="amount" class="input input-amount" placeholder="0.00" autocomplete="off" oninput="updatePreview()">
+              <span class="input-suffix">USDT</span>
+            </div>
+            <div class="field-hint" id="amountHint"></div>
+          </div>
+
+          <div class="split-preview" id="splitPreview" style="display:none">
+            <div class="split-title">Commission Split</div>
+            <div class="split-row">
+              <span class="split-label">Commission Wallet (35%)</span>
+              <span class="split-value" id="splitComm">0.00 USDT</span>
+            </div>
+            <div class="split-row">
+              <span class="split-label">Your Share (65%)</span>
+              <span class="split-value highlight" id="splitYou">0.00 USDT</span>
+            </div>
+            <div class="split-divider"></div>
+            <div class="split-row">
+              <span class="split-label">Total</span>
+              <span class="split-value" id="splitTotal">0.00 USDT</span>
+            </div>
+          </div>
+
+          <button class="btn-execute" id="execBtn" onclick="executeTransfer()" disabled>
+            <span id="execText">Connect Wallet to Continue</span>
+            <div class="btn-loader" id="execLoader" style="display:none">
+              <div class="spinner"></div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div class="card log-card">
+        <div class="panel-header">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>
+          <h2 class="card-title small">Activity Log</h2>
+        </div>
+        <div class="log-list" id="logList"></div>
+      </div>
+
+      <div class="card history-card" id="historyCard" style="display:none">
+        <div class="panel-header">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
+          <h2 class="card-title small">Recent Transactions</h2>
+        </div>
+        <div class="history-list" id="historyList"></div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <span class="footer-text">BEP20 Transfer Panel</span>
+      <span class="footer-sep"></span>
+      <a href="https://bscscan.com" target="_blank" rel="noopener">BscScan</a>
+      <span class="footer-sep"></span>
+      <span class="footer-meta">v9</span>
+    </footer>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <div class="success-overlay" id="successOverlay">
+    <div class="success-content">
+      <svg class="checkmark" viewBox="0 0 52 52"><circle class="checkmark-circle" cx="26" cy="26" r="24" fill="none"/><path class="checkmark-check" fill="none" d="M14 27l8 8 16-16"/></svg>
+      <h2>Transaction Successful</h2>
+      <p id="successMsg"></p>
+      <a id="successLink" href="#" target="_blank" class="success-link">View on BscScan →</a>
+      <button class="btn-close-success" onclick="closeSuccess()">Close</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
